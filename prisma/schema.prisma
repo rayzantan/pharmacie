@@ -1,0 +1,276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Role {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  users User[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  fullName     String
+  username     String   @unique
+  passwordHash String
+
+  // 🔹 Admin paneli için ek alanlar
+  email        String?
+  phone        String?
+  birthDate    DateTime?
+  notes        String?
+  active       Boolean  @default(true)
+
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  createdAt    DateTime @default(now())
+
+  // İlişkiler - BASİT İLİŞKİ KULLANIYORUZ
+  createdSales   Sale[] @relation("CreatedSales")
+  cancelledSales Sale[] @relation("CancelledSales")
+  
+  // System Logs ilişkisi
+  systemLogs   SystemLog[]
+}
+
+enum StockGroup {
+  ILAC
+  SARF
+}
+
+model Depot {
+  id           String    @id @default(cuid())
+  name         String
+  group        StockGroup
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  products     Product[]
+  stockLevels  StockLevel[]
+  stockEntries StockEntry[]
+  sales        Sale[]
+  productExpiries ProductExpiry[]
+
+  @@index([group])
+  @@index([active])
+}
+
+model Ingredient {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  products  Product[]
+}
+
+model Product {
+  id                String      @id @default(cuid())
+  code              String
+  name              String
+  barcode           String?
+  group             StockGroup
+  active            Boolean     @default(true)
+  stockQty          Int         @default(0)
+
+  salePrice         Decimal     @default(0)
+  boxQty            Int         @default(1)
+  boxSalePrice      Decimal     @default(0)
+  lastPurchasePrice Decimal     @default(0)
+
+  depotId           String
+  depot             Depot       @relation(fields: [depotId], references: [id])
+
+  ingredients       Ingredient[]
+
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  stockLevels       StockLevel[]
+  entryItems        StockEntryItem[]
+  saleItems         SaleItem[]
+  productExpiries   ProductExpiry[]
+
+  @@unique([depotId, code])
+  @@index([group, active])
+  @@index([depotId])
+  @@index([code])
+}
+
+model StockLevel {
+  id        String   @id @default(cuid())
+  depotId   String
+  productId String
+  minQty    Int      @default(0)
+  maxQty    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  depot     Depot    @relation(fields: [depotId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([depotId, productId])
+  @@index([depotId])
+  @@index([productId])
+}
+
+model StockEntry {
+  id         String        @id @default(cuid())
+  code       String        @unique
+  year       Int           @default(0)
+  date       DateTime
+  docNo      String?
+  note       String?
+  depotId    String
+  supplierId String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  depot      Depot         @relation(fields: [depotId], references: [id])
+  supplier   Supplier?     @relation(fields: [supplierId], references: [id])
+  items      StockEntryItem[]
+
+  @@index([depotId])
+  @@index([supplierId])
+}
+
+model StockEntryItem {
+  id         String     @id @default(cuid())
+  entryId    String
+  productId  String
+  barcode    String
+  qty        Int
+  price      Float
+  amount     Decimal    @default(0)
+  expiryDate DateTime?
+
+  entry      StockEntry @relation(fields: [entryId], references: [id])
+  product    Product    @relation(fields: [productId], references: [id])
+
+  @@index([entryId])
+  @@index([productId])
+}
+
+model Sale {
+  id                String      @id @default(cuid())
+  code              String      @unique
+  year              Int         @default(0)
+  date              DateTime
+  docNo             String?
+  note              String?
+  depotId           String
+  depot             Depot       @relation(fields: [depotId], references: [id])
+  items             SaleItem[]
+
+  totalAmount       Decimal     @default(0)
+  status            SaleStatus  @default(COMPLETED)
+  
+  // İade ve iptal bilgileri
+  originalSaleDocNo String?     // İade için orijinal fiş numarası
+  cancelledBy       String?     // İptal eden kullanıcı
+  cancelledAt       DateTime?   // İptal tarihi
+  
+  // İlişkiler - DOĞRU İLİŞKİ İSİMLERİ
+  createdByUser     User?       @relation("CreatedSales", fields: [createdBy], references: [id])
+  cancelledByUser   User?       @relation("CancelledSales", fields: [cancelledBy], references: [id])
+  createdBy         String?     // Oluşturan kullanıcı ID
+  
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([depotId])
+  @@index([date])
+  @@index([status])
+  @@index([cancelledAt])
+}
+
+model SaleItem {
+  id        String   @id @default(cuid())
+  saleId    String
+  productId String
+  qty       Int
+  price     Decimal
+  amount    Decimal
+
+  sale      Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+  REFUNDED
+  PENDING
+}
+
+// YENİ: System Logs Modeli
+model SystemLog {
+  id          String   @id @default(cuid())
+  timestamp   DateTime @default(now())
+  actionType  String   // CREATE, UPDATE, DELETE, REFUND, EXPIRY_CHANGE, STOCK_IN, STOCK_OUT
+  module      String   // USER, PRODUCT, SALE, STOCK_ENTRY, STOCK_EXPIRY, REFUND
+  userId      String
+  description String
+  details     Json     // Değişiklik detayları, önceki/yeni değerler vs.
+
+  // İlişkiler
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([timestamp])
+  @@index([actionType])
+  @@index([module])
+  @@index([userId])
+}
+
+// YENİ: Ürün Son Kullanma Tarihi Modeli
+model ProductExpiry {
+  id           String   @id @default(cuid())
+  productId    String
+  batchNumber  String?  // Parti numarası
+  expiryDate   DateTime // Son kullanma tarihi
+  quantity     Int      // Miktar
+  depotId      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product      Product  @relation(fields: [productId], references: [id])
+  depot        Depot    @relation(fields: [depotId], references: [id])
+
+  @@unique([productId, batchNumber, expiryDate])
+  @@index([productId])
+  @@index([depotId])
+  @@index([expiryDate])
+}
+
+// YENİ: Firma/Bayi Modeli
+model Supplier {
+  id          String   @id @default(cuid())
+  name        String
+  code        String?  // Firma kodu
+  taxNumber   String?  // Vergi numarası
+  taxOffice   String?  // Vergi dairesi
+  address     String?
+  phone       String?
+  email       String?
+  contactPerson String? // İrtibat kişisi
+  active      Boolean  @default(true)
+  notes       String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stockEntries StockEntry[] // Bu firma ile yapılan stok girişleri
+
+  @@unique([name])
+  @@index([active])
+}

@@ -1,0 +1,11 @@
+{
+  "app.title": "Système de Pharmacie",
+  "login.title": "Connexion",
+  "login.username": "Nom d'utilisateur",
+  "login.password": "Mot de passe",
+  "login.language": "Langue",
+  "login.submit": "Se connecter",
+  "modules.pharmacy": "Pharmacie",
+  "modules.sales": "Vente",
+  "modules.admin": "Administration"
+}

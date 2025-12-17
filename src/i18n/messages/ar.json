@@ -1,0 +1,11 @@
+{
+  "app.title": "نظام الصيدلية",
+  "login.title": "تسجيل الدخول",
+  "login.username": "اسم المستخدم",
+  "login.password": "كلمة المرور",
+  "login.language": "اللغة",
+  "login.submit": "دخول",
+  "modules.pharmacy": "الصيدلية",
+  "modules.sales": "المبيعات",
+  "modules.admin": "الإدارة"
+}

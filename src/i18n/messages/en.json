@@ -1,0 +1,11 @@
+{
+  "app.title": "Pharmacy System",
+  "login.title": "Sign In",
+  "login.username": "Username",
+  "login.password": "Password",
+  "login.language": "Language",
+  "login.submit": "Sign in",
+  "modules.pharmacy": "Pharmacy",
+  "modules.sales": "Sales",
+  "modules.admin": "Administration"
+}

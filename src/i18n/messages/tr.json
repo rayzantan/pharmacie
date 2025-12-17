@@ -1,0 +1,11 @@
+{
+  "app.title": "Eczane Sistemi",
+  "login.title": "Giriş Yap",
+  "login.username": "Kullanıcı adı",
+  "login.password": "Şifre",
+  "login.language": "Dil",
+  "login.submit": "Giriş",
+  "modules.pharmacy": "Eczane",
+  "modules.sales": "Satış",
+  "modules.admin": "Yönetim"
+}
